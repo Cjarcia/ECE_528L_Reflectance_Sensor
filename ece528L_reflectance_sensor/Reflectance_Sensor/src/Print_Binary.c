@@ -6,14 +6,30 @@
  * which takes in a uint8_t value and prints the value in binary format.
  * It relies on the EUSCI_A0_UART driver.
  *
- * @author Aaron Nanas
- *
+ * @author Cristian Garcia
  */
 
 #include "../inc/Print_Binary.h"
 
 void Print_Binary(uint8_t value_to_convert)
 {
-    // Your Print_Binary function implementation goes here
+    if (value_to_convert == 0)
+    {
+        printf("0000_0000\n");
+        return;
+    }
 
+    // Print from bit 7 (MSB) down to bit 0 (LSB)
+    for (int i = 7; i >= 0; i--)
+    {
+        printf("%d", (value_to_convert >> i) & 0x01);
+
+        // Underscore after the upper 4 bits
+        if (i == 4)
+        {
+            printf("_");
+        }
+    }
+
+    printf("\n");
 }

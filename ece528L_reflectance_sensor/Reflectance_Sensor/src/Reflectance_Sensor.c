@@ -38,72 +38,54 @@
 
 void Reflectance_Sensor_Init()
 {
-    // Configure P5.3 as an output GPIO pin by
-    // clearing Bit 3 of the SEL0 and SEL1 registers for P5
-    // and setting Bit 3 of the DIR register for P5
+    // Configure P5.3 (CTRL EVEN) as an output GPIO pin
+       P5->SEL0 &= ~0x08;
+       P5->SEL1 &= ~0x08;
+       P5->DIR  |=  0x08;
 
+       // Turn off the even-numbered IR LEDs
+       P5->OUT  &= ~0x08;
 
-    // Turn off the even-numbered IR LEDs by
-    // clearing Bit 3 of the OUT register for P5
+       // Configure P9.2 (CTRL ODD) as an output GPIO pin
+       P9->SEL0 &= ~0x04;
+       P9->SEL1 &= ~0x04;
+       P9->DIR  |=  0x04;
 
+       // Turn off the odd-numbered IR LEDs
+       P9->OUT  &= ~0x04;
 
-    // Configure P9.2 as an output GPIO pin by
-    // clearing Bit 2 of the SEL0 and SEL1 registers for P9
-    // and setting Bit 2 of the DIR register for P9
-
-
-    // Turn off the odd-numbered IR LEDs by
-    // clearing Bit 2 of the OUT register for P9
-
-
-    // Configure P7.0 - P7.7 as input GPIO pins by
-    // clearing Bits 0 to 7 of the SEL0, SEL1, and DIR registers for P7
-
+       // Configure P7.0 - P7.7 (sensor outputs) as input GPIO pins
+       P7->SEL0 &= ~0xFF;
+       P7->SEL1 &= ~0xFF;
+       P7->DIR  &= ~0xFF;
 
 }
 
 uint8_t Reflectance_Sensor_Read(uint32_t time)
 {
-    // Turn on the even-numbered IR LEDs by
-    // setting Bit 3 of the OUT register for P5
+    // Turn on the even and odd IR LEDs
+        P5->OUT |= 0x08;
+        P9->OUT |= 0x04;
 
+        // Make P7.0 - P7.7 outputs and drive them high to charge the capacitors
+        P7->DIR |= 0xFF;
+        P7->OUT |= 0xFF;
 
-    // Turn on the odd-numbered IR LEDs by
-    // setting Bit 2 of the OUT register for P9
+        // Wait 10 us for the sensor outputs to rise
+        Clock_Delay1us(10);
 
+        // Make P7.0 - P7.7 inputs so the capacitors start to discharge
+        P7->DIR &= ~0xFF;
 
-    // Configure P7.0 - P7.7 as output GPIO pins by
-    // setting Bits 0 to 7 of the DIR register for P7
+        // Wait the sample time; black surfaces discharge slower and still read 1
+        Clock_Delay1us(time);
 
+        // Read all 8 sensors at once
+        uint8_t reflectance_value = P7->IN;
 
-    // Set the P7.0 - P7.7 pins to high by
-    // setting Bits 0 to 7 of the OUT register for P7
+        // Turn off the even and odd IR LEDs
+        P5->OUT &= ~0x08;
+        P9->OUT &= ~0x04;
 
-
-    // Wait for 10 us using the Clock_Delay1us function
-
-
-    // After waiting 10 us, configure P7.0 - P7.7 as input GPIO pins
-    // by clearing Bits 0 to 7 of the DIR register for P7
-
-
-    // Call the Clock_Delay1us function and pass in the "time" input parameter
-
-
-    // Declare a local uint8_t variable called "reflectance_value"
-    // and assign it the value of P7->IN, which is the 8-bit data
-    // read from P7. This represents the reflectance sensor value
-    // Note: "1" indicates black while "0" indicates white
-    uint8_t reflectance_value = P7->IN;
-
-    // Turn off the even-numbered IR LEDs by
-    // clearing Bit 3 of the OUT register for P5
-
-
-    // Turn off the odd-numbered IR LEDs by
-    // clearing Bit 2 of the OUT register for P9
-
-
-    // Return the local variable, "reflectance_value"
-    return reflectance_value;
+        return reflectance_value;
 }
